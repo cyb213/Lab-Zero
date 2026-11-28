@@ -36,10 +36,9 @@ Read these three portable surfaces (present in every clone — no harness-specif
    any `Log/PLAN.md`/`Log/TASKS.md`) and any roadmap memory.
 
 **Why only these:** they are a *curated* layer — already summarized by a human, low-noise,
-and identical across clones and harnesses. Do **not** mine raw command transcripts in v1:
+and identical across clones and harnesses. Do **not** mine raw command transcripts:
 in a mature workspace that signal is dominated by inspection/commit noise and mostly
-re-derives scripts that already exist. *(Future: transcript command-mining pays off more
-in a young workspace, before scripts exist — not implemented here.)*
+re-derives scripts that already exist.
 
 ## Worthiness bar — a candidate clears every one of these
 
@@ -159,15 +158,6 @@ right next ceremony: for CODIFY-AS-SKILL, start `/lab-plan <slug>`; for CODIFY-A
 the user initiates writing `scripts/<slug>.sh`. This skill's job ends at the recommendation
 — that keeps every new skill behind the `/lab-plan` adversarial gate and this ceremony's
 runtime free of any build/release machinery.
-
-## Anti-patterns (don't produce these)
-
-- A candidate without a recurrence count + citations (≥ N) — vibes are out of scope.
-- A candidate that's already a skill/script, proposed as new (you skipped the grep).
-- Re-proposing a slug a prior sweep already ruled (you skipped the dedup grep).
-- The skill scaffolding a skill or script itself — v1 is propose-only.
-- Mining command transcripts — out of scope for v1.
-- Inflating count by listing the same session/commit twice.
 
 ## Scope discipline (report all, filter later)
 

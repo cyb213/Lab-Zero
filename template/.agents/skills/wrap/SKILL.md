@@ -54,7 +54,7 @@ Ensure `Sessions/YYYY-MM-DD_NNN_<slug>.md` exists. It must carry the final state
 
 Confirm the next session can pick up cleanly: tracking WIP / Next Up rows are **coherent and grounded against reality**, and any in-progress `Log/plans/*.md` has an accurate `Status:` field. That is the whole job here.
 
-**Don't** author new scope, list "next session we should…", or announce what comes next — that presumes the user's priorities. Document state — done / blocked / decisions-needed — and let the user choose the next move.
+**Don't** author new scope, list "next session we should…", or announce what comes next — that presumes the user's priorities. Document state — done / blocked / decisions-needed — and let the user choose the next move. (A user-set reply shape may ask for one recommendation — see Step 9.)
 
 ## Step 5 — Redaction scan (before any push)
 
@@ -93,11 +93,20 @@ git log @{u}..HEAD 2>/dev/null     # empty if pushed (or no upstream)
 ls -la memory/index.db             # mtime newer than your last doc edit, if you reindexed
 ```
 
-Only after the checks pass, report the wrap as a list of **actions that fired** (committed SHA, files touched, tests run, decisions logged, reindex done) — not a narrative. If any check fails, do the action first, then report. This step is the list. A narrative belongs only in Step 9, which comes after this list and never replaces it.
+Only after the checks pass, report the wrap as a list of **actions that fired** (committed SHA, files touched, tests run, decisions logged, reindex done) — not a narrative. If any check fails, do the action first, then report. This step is the list. A narrative belongs only in Step 9. It never replaces this list, and it comes after it unless a user-set shape puts it first (Step 9).
 
 ## Step 9 — Close with a plain-language TL;DR (3–4 short sentences)
 
-The last thing you output is a **short, plain closer**, written in the `/bro` register. This is a
+**If the user's instructions explicitly set a shape for wrap or status replies** (an output style
+that names `/wrap`, for example), that shape governs this reply: its order, its sections, and
+whether it ends with one recommendation and a question. Under that shape, this closer is its
+summary or TL;DR, wherever the shape puts it, and Step 8's list is its status section. The shape
+never lifts these: every action Step 8 confirmed (commit, push, reindex, tests) is listed in this
+reply, even past the shape's length budget; the reply waits for Step 8's checks; it claims no
+action Step 8 did not confirm; and bad news stays in. A recommendation goes in the reply only and
+adds no scope to the tracking files.
+
+Unless a user-set shape orders it differently (above), the last thing you output is a **short, plain closer**, written in the `/bro` register. This is a
 **durable, required step** — the wrap is not finished without it.
 
 **Do not write the closer until Step 8's checks have passed.** If a check failed, you are not at
@@ -119,7 +128,8 @@ writing fresh. Borrow its register, inlined below so this works whether or not t
 - **It must not restate the beats above it.** If it reads as a summary of the summary, cut it and write
   what actually mattered instead.
 - **No new scope.** State what happened and what it means for the reader; never announce
-  next-session work. *"And next session we'll…"* is the invention **Step 4** forbids.
+  next-session work. *"And next session we'll…"* is the invention **Step 4** forbids. (A user-set
+  shape's recommendation is the one exception — see the top of this step.)
 - **Never claim an action fired that Step 8 did not confirm.** The closer inherits Step 8's
   verified list; it adds no outcome of its own.
 - **Answer in the language of the conversation.**
@@ -132,7 +142,7 @@ what happened, whether it was good or bad, and what it means for them.
 
 ## What `/wrap` does NOT do
 
-- Does **not** invent or announce next-session scope (Step 4).
+- Does **not** invent or announce next-session scope (Step 4), beyond the one recommendation a user-set shape asks for (Step 9).
 - Does **not** push if the redaction scan hits (Step 5).
 - Does **not** mark anything "done" that wasn't verified (Step 1).
 - Does **not** bypass the drift gate to "save time."

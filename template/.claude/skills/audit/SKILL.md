@@ -91,12 +91,9 @@ Reality:
 
 ## Anti-patterns (must NOT produce)
 
-- Findings without `file:line` on **both** sides — the claim AND the verification.
-- Vibes findings ("looks stale," "seems off," "probably wrong").
 - Re-flagging prior-audit findings unless you can show regression with a fresh citation.
 - Prose-style or markdown-format nits.
 - Opinions about past decisions. Audit facts, not judgment.
-- Findings without a concrete Pass 2 fix.
 - Same drift duplicated across surfaces as separate findings — collapse to one, note "also at X".
 
 ## Scope discipline (report all, filter later)

@@ -4,6 +4,14 @@ All notable changes to Lab Zero. Newest first. Versions follow [semantic version
 
 This file is what `update.sh --check` reads to show you what's new in a release — so each entry is a short, user-facing summary of what changed, not an internal commit log.
 
+## v1.24.0 — 2026-11-28
+
+**Updating to this release:** one `bash update.sh` run. No hand edits: every file below is machinery. If you use Codex, re-run the harness wiring afterwards so its `lab-reader` helper picks up the new text (`update.sh` prints the exact command).
+
+- **`/wrap` follows a reply shape you set yourself.** If your own instructions explicitly set a shape for wrap or status replies (a Claude Code output style that names `/wrap`, for example), that shape now decides the wrap reply's order and sections, and whether it ends with one recommendation and a question. What never bends: every action the wrap confirmed is listed in the reply, nothing unconfirmed is claimed, and bad news stays in. A recommendation stays in the reply and never goes into your tracking files. Without such a shape, `/wrap` works exactly as before. Output styles are a Claude Code feature, so on Codex the wrap keeps its default shape.
+- **`/discover-skills` and `/audit` are shorter.** Their closing "don't produce these" lists repeated rules already stated earlier in the same skill, so the repeats are gone; every rule still applies. `/discover-skills` also no longer calls its transcript rule a "v1" limit with a future plan: it's simply the rule.
+- **The `lab-reader` helper no longer has a fixed 30-line limit on citations.** It now cites as many lines as the answer needs and no more, because its reply lands in your agent's context.
+
 ## v1.23.1 — 2026-11-28
 
 **Updating to this release:** one `bash update.sh` run refreshes the README and the drift check's baseline. There is one hand edit in your Lab's own `AGENTS.md`, described below. v1.23.0 said nothing in your own `AGENTS.md` changes; that missed the line this release fixes.

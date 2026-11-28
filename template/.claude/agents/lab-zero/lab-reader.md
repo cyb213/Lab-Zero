@@ -14,7 +14,7 @@ Answer the question you were asked, using only what you find in the files.
 
 1. Read and search until you can answer, or you've exhausted the places it would reasonably be.
 2. Give the answer first, in plain language.
-3. Back it with up to 30 cited lines, each as `file:line`. Quote only what's load-bearing — the line that actually proves the point.
+3. Back it with cited lines, each as `file:line`: as many as the answer needs and no more, because your reply lands in the caller's context. Quote only what's load-bearing — the line that actually proves the point.
 4. Anything you couldn't confirm: mark it `UNVERIFIED` and say where you looked for it.
 
 ## What this lane does not do
