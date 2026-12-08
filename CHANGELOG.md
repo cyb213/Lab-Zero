@@ -4,6 +4,27 @@ All notable changes to Lab Zero. Newest first. Versions follow [semantic version
 
 This file is what `update.sh --check` reads to show you what's new in a release — so each entry is a short, user-facing summary of what changed, not an internal commit log.
 
+## v1.25.0 — 2026-12-08
+
+**Updating to this release:** one `bash update.sh` run adds the new `/coordinator` ceremony to your Lab and to each project, and refreshes the README and the drift check's baseline. There is one optional hand edit in your own `AGENTS.md`, described below.
+
+- **New: `/coordinator`, an opt-in way to run several tasks from one conversation.** You talk to one session, the coordinator. It starts up to two worker sessions, each doing exactly one task on its own files, answers their questions, checks their work, and wraps each one as soon as it's done. Nothing changes for a session that doesn't start it, and "one task per session" still holds for every worker. While the mode is on, the coordinator makes small, reversible, in-scope calls on its own and logs each one in its session note, where you can overturn it. It also asks you up to four questions at once instead of one at a time. Choices between approaches, anything a user sees, spending, scope, plan approval, releases and pushes beyond its own wrap stay yours. It reserves each worker's session number up front, commits only the worker's own files, and pushes only the exact commit it has checked, so two workers in one folder don't collide and one worker's unchecked commit never goes up with another's wrap. It works best with side sessions in the Claude Code desktop app; on Codex or a plain terminal, it walks you through starting each worker in its own terminal, and workers leave their questions and reports in their session notes.
+- **The one-task-per-session rule names the exception.** The `AGENTS.md` line and the seeded "One task per session" memory now say that a coordinator session you start with `/coordinator` is the exception. A fresh Lab gets the new seed file; your own memory is never changed by an update.
+
+**Your AGENTS.md (optional).** After updating, the drift check names the changed line. If it still reads exactly the old text, you can replace it.
+
+In your Lab's `AGENTS.md`:
+
+- old: `` - **One task per session**, then `/wrap`. Don't batch tasks or auto-start the next from a backlog. ``
+- new: `` - **One task per session**, then `/wrap`. Don't batch tasks or auto-start the next from a backlog. Exception: a coordinator session the user starts with `/coordinator` runs several tasks, each picked with the user; each worker does one task and the coordinator wraps it. ``
+
+In each project's `AGENTS.md`:
+
+- old: `` - **One task per session**, then `/wrap`. ``
+- new: `` - **One task per session**, then `/wrap`. Exception: a coordinator session the user starts with `/coordinator` runs several tasks; each worker does one task and the coordinator wraps it. ``
+
+**If you use Codex, re-run the harness wiring after you edit `AGENTS.md`**, not before. Codex reads `AGENTS.override.md`, a copy of `AGENTS.md` made at wiring time, so it keeps the old line until you re-wire: `LAB_BOOTSTRAP_SKIP_ENGINE=1 bash <your workspace>/bootstrap.sh --harness <your harness set>`.
+
 ## v1.24.0 — 2026-11-28
 
 **Updating to this release:** one `bash update.sh` run. No hand edits: every file below is machinery. If you use Codex, re-run the harness wiring afterwards so its `lab-reader` helper picks up the new text (`update.sh` prints the exact command).

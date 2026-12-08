@@ -25,7 +25,7 @@ __PURPOSE__
 - Tracking: `Log/{STATUS,TASKS,PLAN,DECISIONS}.md`. The pre-commit drift-gate requires all four to carry the literal `session N` before a new session-note commit lands.
 - Skills: the ceremonies shipped in `.agents/skills/` — one directory per skill; each `SKILL.md`'s frontmatter says when to use it (that directory is the always-current list).
 - Build discipline: **plan consequential work** — any change to the shipped engine, a skill/template, a hook, recall, security, or a release (a small self-contained change doesn't need it) — with `/lab-plan` (up to a 3-reviewer adversarial pass, scaled to the change); **test-first is required here** (TDD) wherever behavior is checkable — write the failing test before the code; a failing-then-passing test is the proof, not eyeballing.
-- **One task per session**, then `/wrap`.
+- **One task per session**, then `/wrap`. Exception: a coordinator session the user starts with `/coordinator` runs several tasks; each worker does one task and the coordinator wraps it.
 
 ## Recall
 `bash scripts/recall.sh "<query>"` — semantic search over this workspace + its seeded auto-memory. `reindex` after material doc changes. Config: [recall.config.json](recall.config.json).

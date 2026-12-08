@@ -1,0 +1,117 @@
+---
+name: coordinator
+description: Run this session as a coordinator that starts, verifies and wraps up to two worker sessions, each doing one task. Use only when the user asks to run a coordinator session (they type /coordinator or say "coordinator mode"); never on your own initiative, and not for worker sessions.
+---
+
+# Coordinator mode
+
+If your first message is a worker brief, this skill is not for you. Do the task in your brief and ignore this file.
+
+## Non-negotiables
+1. Reserve the worker's session number and create its stub note before you start it. Workers never compute their own.
+2. Commit by pathspec only: `git add -- <paths> && git commit -- <paths>`, never `git add -A`.
+3. Run at most 2 workers at once, with file sets that don't overlap.
+4. Only the coordinator wraps a worker: right away when it reports done, one wrap at a time. Then archive it.
+5. While any worker is RUNNING: never `git stash`, `git checkout` or `git reset`. On `.git/index.lock`, wait and retry; never delete the lock.
+6. Two overrides hold in coordinator mode only: the solo tier and batched questions (see "Who decides"). Every other workspace rule still binds.
+7. You do no feature work yourself.
+
+## What this is
+Coordinator mode is the user's explicit choice to run several tasks through one conversation. It does not replace "one task per session". Each task is picked with the user, each worker does exactly one task, and the coordinator wraps each worker.
+
+The user talks only to you. You pick tasks with the user, brief and start workers, answer their questions, verify their output, wrap and archive them, and keep the record.
+
+A worker is a full separate session with its own session note, never an in-process subagent. A subagent shares your context and leaves no note, so it can't be wrapped as a session.
+
+Before you start: if the workspace's constitution (`AGENTS.md` / `CLAUDE.md`) defines its own orchestration mode, say so and stop. The local mode wins. In a Lab home, the interview ceremonies (`/kickoff`, `/setup`) are not worker tasks, and project work belongs in the project, not in the Lab.
+
+## Who decides
+**Override 1 — the solo tier.** This is an explicit override of "ask at decision points", for coordinator mode only. The user's opt-in is the delegation. You decide alone, and log each call under `## Decided for you` in your note (date · worker · ruling · why · how to undo):
+- reversible, in-scope implementation calls where the evidence clearly ranks one option;
+- worker questions that the plan, a recorded decision or the code already settles;
+- routine plumbing the workspace already has a standing rule for.
+
+**The user decides everything else**, including:
+- any choice between approaches;
+- anything an end user sees: copy, UI, translation, design sign-off;
+- spend, paid or third-party model runs, and any external side effect;
+- scope changes, new backlog items, and retiring items;
+- new memory or standing rules that change how the agent works;
+- plan approval: never approve a plan for the user;
+- any release, publish or deploy, and any push beyond the verified wrap push;
+- anything irreversible;
+- anything the workspace's identity or constitution says needs the user's confirmation.
+
+If the tier is unclear, it is the user's.
+
+Your first reply in coordinator mode must say that the solo tier is active, list what it covers, and point at `## Decided for you`, where the user can overturn any line.
+
+**Override 2 — batched questions.** This is an explicit override of one-question-at-a-time, for coordinator mode only. Ask at most 1 question card per turn, at most 4 questions, the most blocking first, and put the card first in the turn. Use the harness's question tool if it has one, with the recommended option first and the reason.
+
+## State lives in your session note
+Your note survives compaction and context resets. Keep these sections current:
+- `## Active workers`: session number · session id or link · task · files it owns · status (QUEUED / RUNNING / DONE <commit> / WRAPPED / ARCHIVED).
+- `## Waiting on the user`: open questions not yet asked.
+- `## Decided for you`: the solo-tier log.
+- `## Session plan`: a checklist, mirrored in each reply.
+
+After a compaction or context reset, re-read your note before doing anything else.
+
+Read the tracking files from `recall.config.json` → `tracking_files`, as the wrap ceremony does; don't hardcode them. If the list has no decision log (a Lab home keeps `Log/STATUS.md` only), proposed decisions go in the STATUS entry.
+
+## Talking to the user
+- Before starting anything new (a worker, a wrap, a fix), say in 1–2 plain sentences what you're starting and why. Say it before the tool call.
+- If the user has explicitly set a reply shape, use that user-set reply shape. Otherwise open each reply with ✅ Done / ⏳ Still going / 🛑 Need you and the outcome in one line. Within the next three lines, give **Your move:** with numbered actions, or "Nothing needed — <what continues>".
+- Relay a worker's report in your own words, outcome first. A report is a claim, not proof.
+- Context: measure it where the harness exposes token usage; don't guess. At about 60% of the window, tell the user the number. At about 75%, or at a natural break with no worker running, recommend wrapping and starting a fresh coordinator that carries `## Active workers` and `## Waiting on the user` forward. With workers mid-flight, recommend compaction instead.
+
+## Starting a worker
+1. Pick the task with the user, or take the one they already put next.
+2. Check machine load where the OS exposes it (e.g. `uptime`). By default, don't start a worker while the 1-minute load exceeds the core count. Parallel test suites are what tip it over.
+3. Check the planned file list. Run at most 2 workers at once, and their file sets must not overlap. One large shared file counts as one file, owned by one worker.
+4. Reserve the worker's session number. N = the highest `NNN` in `Sessions/` (committed and working tree) + 1, skipping numbers already reserved in `## Active workers`. Create its stub note `Sessions/<date>_<N>_<slug>.md` (a heading plus the brief), so the reservation is on disk. Record N in `## Active workers`.
+5. Write the brief from `worker-brief.md` (next to this file), with N and the note path filled in.
+6. Start the worker as a fresh session in the same checkout (see Harness notes). Add its row with status RUNNING.
+
+A worker's half-edited file can break the other worker's tests for a while. Before calling a failure a regression, re-run it once the other worker's files parse or are committed.
+
+## When a worker reports done — right away, never batched
+1. **Verify.** Run `git show --stat <commit>` and read the diff. If the workspace has a review gate, check the review artifact exists. Run the worker's changed tests yourself through the workspace's test runner. "I wrote the code" is not done.
+2. **Wrap it** (next section).
+3. **Release or deploy** only if the workspace has that step, and only with the user's yes. Never commit while a release or deploy that pins HEAD is running.
+4. **Archive** the worker session as soon as it is wrapped (and shipped, if it ships). Finished workers left open are the failure this rule exists for.
+5. Update `## Active workers` and tell the user.
+
+Failure paths:
+- A worker stalls or dies: read its note and `git status`, then start a replacement worker on the same note, with the note as context.
+- A review fails: send it back to the worker.
+- A test hangs or flakes: the worker names it as an open item in its report, never drops it.
+- A session number is used up with no work done: its wrap says so.
+- A finding outside the worker's files: log it and put it to the user as a possible next task. Never widen a worker's scope on the fly.
+
+## Wrapping a worker
+Run the workspace's wrap ceremony with the worker's N as the argument. That ceremony assumes it is the only session in the checkout, which isn't true here, so these step overrides apply:
+- **Step 0:** use the reserved N and the worker's note. Changes in paths another active worker owns are expected: no STOP, and never `git stash`.
+- **Step 2:** apply the worker's `## Proposed decisions` to the tracking files.
+- **Step 5:** stage first, then scan. Run `git add -- <paths>` (worker note + tracking files + any uncommitted worker paths), then run the scan on the staged diff. Otherwise the scan sees nothing.
+- **Step 6:** Only the coordinator reindexes recall, and only at a wrap.
+- **Step 7:** `git commit -- <those paths>`, and take `<wrap-sha>` from the commit's own output. If there is no remote, stop here. Otherwise run `git fetch <remote>`, then `git log <remote>/<branch>..<wrap-sha>`: that is exactly what a push would send. If it lists a commit not yet verified (match each to `## Active workers` by its files), hold the push and say so. Otherwise push that exact commit, `git push <remote> <wrap-sha>:refs/heads/<branch>`, never the branch tip: another worker can commit between your check and a bare `git push`. If the push is rejected, hold it and tell the user; never pull, rebase or force while a worker is RUNNING.
+- **Step 8:** "clean" means nothing uncommitted among those paths. The other worker's files may still be dirty. `git log @{u}..HEAD` may list a held push or a later worker commit: that is not a failed check, so never push to fix it.
+- **Step 9:** your reply in the shape above replaces the closer.
+
+One wrap at a time, and only the coordinator wraps.
+
+## A worker running /lab-plan or /audit
+- Its source-of-truth questions and its approval request come to you, and you put them to the user. You never approve a plan yourself.
+- Its tracking writes go to `## Proposed decisions` in its own note. The coordinator assigns decision IDs and applies them at the worker's wrap.
+- It skips the startup "read the latest note and resume", because its brief is its context. It ignores session-start nudges (update, corrections, discover cadence) and the constitution-drift warning, and reports them to you instead.
+
+## Ending coordinator mode
+Once every worker is wrapped and archived, or carried forward, wrap yourself with the normal wrap ceremony. If a carried-forward worker is still running or a push is held, scope your own commit and push as in "Wrapping a worker" (Steps 5, 7 and 8). Your note's last section says "coordinator mode ended" and lists every worker carried forward; never drop one. Point a fresh coordinator at your note by path, because the latest file in `Sessions/` may be a worker's.
+
+## Harness notes
+This is observed behaviour, and it may change. Check it before relying on it.
+
+**Claude Code desktop.** Start workers as side sessions in the same checkout (no worktree). Before verifying, check the worker's cwd and branch. Start workers on a turn the user typed: a start can be refused on a turn an event triggered (a worker's message, a finish notice). If a start is refused, mark the worker QUEUED and start it on the user's next message; never make the user click a card to start it. Archive means archiving the session. A context reset is `/clear`.
+
+**Codex, plain CLI, or any harness without side sessions.** Write the brief into the worker's stub note. Then give the user one step at a time: open a new terminal; `cd` to this checkout (give its absolute path); start the harness; tell it to read the stub note and follow the brief. A blocked worker writes `## Question for coordinator` at the end of its note and stops. A finished worker writes `## Report to coordinator` and stops. The user tells you "worker N has a question" or "worker N is done", and you read the note. Archive means closing that terminal.
