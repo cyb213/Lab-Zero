@@ -4,6 +4,13 @@ All notable changes to Lab Zero. Newest first. Versions follow [semantic version
 
 This file is what `update.sh --check` reads to show you what's new in a release — so each entry is a short, user-facing summary of what changed, not an internal commit log.
 
+## v1.26.0 — 2026-12-08
+
+**Updating to this release:** one `bash update.sh` run refreshes the `/coordinator` ceremony in your Lab and in each project. No hand edits.
+
+- **`/coordinator` no longer stalls a worker the app won't start.** In the Claude Code desktop app, a session can't be started on a turn that a notification or another session's message triggered. That covers most of a coordinator's turns. Before, the coordinator then waited for your next message and made the wait look like a decision you owed. Now it puts the worker up as a card right away and tells you in one line that there is nothing to decide: click the card or send any message. Your next message starts it too, unless it drops or changes the task. A waiting card counts as one of the two workers, so a late click never makes a third. A card left at the end of coordinator mode is withdrawn and carried forward.
+- **New: a read-only stand-in when a deadline is at stake.** If you or the task named a deadline that waiting for the worker would miss, the coordinator may run the reading part now as a helper inside its own session. The helper only reads, searches and makes read-only queries. It never writes, tests, builds or commits. Its findings go to the worker marked unverified, and the worker re-checks them before relying on them.
+
 ## v1.25.0 — 2026-12-08
 
 **Updating to this release:** one `bash update.sh` run adds the new `/coordinator` ceremony to your Lab and to each project, and refreshes the README and the drift check's baseline. There is one optional hand edit in your own `AGENTS.md`, described below.

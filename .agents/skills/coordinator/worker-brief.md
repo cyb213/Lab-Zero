@@ -14,6 +14,8 @@ Problems outside your files are findings to report, not to fix.
 
 Rules that OVERRIDE the workspace defaults for you:
 - Keep your session note (the path above) as you work.
+- Read your note first. Anything under `## Stand-in findings`, or sent to you marked
+  unverified, is context to re-check before you rely on it.
 - Follow the workspace's build discipline (plan if consequential, test-first, review gate).
 - Commit code + tests + plan + review artifact BY PATHSPEC:
   `git add -- <paths> && git commit -- <paths>`, never `git add -A`.
