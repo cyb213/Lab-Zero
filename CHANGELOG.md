@@ -4,6 +4,13 @@ All notable changes to Lab Zero. Newest first. Versions follow [semantic version
 
 This file is what `update.sh --check` reads to show you what's new in a release — so each entry is a short, user-facing summary of what changed, not an internal commit log.
 
+## v1.27.0 — 2026-12-09
+
+**Updating to this release:** one `bash update.sh` run refreshes the `/coordinator` ceremony in your Lab and in each project. No hand edits.
+
+- **`/coordinator` now works from your phone.** Over Remote Control, the Claude Code desktop app can refuse to start any session, so the card from v1.26.0 doesn't help either. When the app gives that reason, the coordinator first asks you, in one card, the decisions it can already see coming for that worker. Then it runs the worker as a background helper inside its own session, with the same brief, session number and note, and checks and wraps it as usual. You can't open or steer that helper, and it ends if the coordinator's session ends. If the helper hits a question nobody foresaw, it stops, the coordinator asks you, and the same helper carries on with your answer. Back at the desk, workers start as real sessions again. On Codex and plain terminals, nothing changes.
+- **A question no longer freezes a running coordinator.** In the desktop app, an open question card holds the coordinator's turn until you answer it. Anything it watches, and any worker that finishes in the meantime, waits too. Now, while a worker runs or a watch is live, the coordinator writes "🛑 Ruling pending" and ends its turn instead. Your next message first gets finished workers wrapped and watches caught up, and then the card comes. One gap remains: if you send a message and walk away, that card blocks again until you answer it.
+
 ## v1.26.0 — 2026-12-08
 
 **Updating to this release:** one `bash update.sh` run refreshes the `/coordinator` ceremony in your Lab and in each project. No hand edits.
