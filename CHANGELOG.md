@@ -4,6 +4,15 @@ All notable changes to Lab Zero. Newest first. Versions follow [semantic version
 
 This file is what `update.sh --check` reads to show you what's new in a release — so each entry is a short, user-facing summary of what changed, not an internal commit log.
 
+## v1.28.0 — 2026-12-09
+
+**Updating to this release:** one `bash update.sh` run refreshes the updater itself, `/wrap`, and the session-start recall hook in your Lab and in each project. No hand edits.
+
+- **`update.sh` no longer rebuilds your whole recall index on every update.** It now updates the index for changed files only. A full rebuild runs only when the update changed the indexer code, when `pip --upgrade` installed a different fastembed version, or when an earlier full rebuild didn't finish (tracked in `.lab/reindex-force-pending`). This applies to both the Lab and the project updaters.
+- **You can see reindex progress.** A header line says which kind of reindex runs and why, and the indexer's own progress lines follow. If the reindex fails, you get one `WARN` with the command to rerun, and the update itself still succeeds. With no `.venv`, you get one "recall: not set up here" line instead of a hidden failure.
+- **The self-update's second pass reuses the first pass's exact version.** It makes no second network call, so a release published mid-update can't mix two versions. This takes effect from the update after you're on this version.
+- **Smaller fixes.** `/wrap` only pushes when the repo has a remote; before, a repo with no remote printed `fatal: No configured push destination` at every wrap. The `/discover-skills` nudge no longer counts `Sessions/_template.md` as a session note. The Lab updater only prints the `/plan` → `/lab-plan` cleanup hint while `.claude/skills/plan` still exists.
+
 ## v1.27.0 — 2026-12-09
 
 **Updating to this release:** one `bash update.sh` run refreshes the `/coordinator` ceremony in your Lab and in each project. No hand edits.

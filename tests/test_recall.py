@@ -909,6 +909,22 @@ def test_discover_nudge():
                        env={**base, "LAB_DISCOVER_MIN_SESSIONS": "20", "LAB_DISCOVER_EVERY": "3"})
         check("d-nudge floor: still silent at 5<20 notes", "[discover]" not in _ctx(r2.stdout), _ctx(r2.stdout)[:200])
 
+    # (b2) the floor counts session NOTES, not the shipped Sessions/_template.md (every stamped
+    #      workspace has one): 19 notes + _template.md < MIN=20 ⇒ silent; a 20th note ⇒ fires.
+    with tempfile.TemporaryDirectory(prefix="dnudge-tmpl-") as td:
+        td = Path(td)
+        (td / "recall.config.json").write_text(cfg)
+        _seed_notes(td, 19)
+        (td / "Sessions" / "_template.md").write_text("# template\n")
+        env = {**base, "LAB_DISCOVER_MIN_SESSIONS": "20", "LAB_DISCOVER_EVERY": "1"}
+        r = _run_hook("recall-session-start.sh", td, env=env)
+        check("d-nudge floor: _template.md not counted (19 notes + template < 20)",
+              "[discover]" not in _ctx(r.stdout), _ctx(r.stdout)[:200])
+        (td / "Sessions" / "s019.md").write_text("# note\n")
+        r2 = _run_hook("recall-session-start.sh", td, env=env)
+        check("d-nudge floor: fires at 20 real notes (+ template)",
+              "[discover]" in _ctx(r2.stdout), _ctx(r2.stdout)[:200])
+
     # (c) cadence gate (cold-start): history>=MIN (default 20) but 1<EVERY (default 20) ⇒ no nudge.
     with tempfile.TemporaryDirectory(prefix="dnudge-cold-") as td:
         td = Path(td)

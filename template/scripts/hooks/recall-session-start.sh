@@ -137,12 +137,13 @@ fi
 # read is the one piece with no exact sibling precedent (the others don't touch the filesystem):
 # it uses the wc-pipe defaulting idiom — absolute "$ROOT/Sessions", 2>/dev/null for the
 # no-match/no-dir case, numeric-sanitized — so an empty/absent Sessions/ yields 0 silently,
-# never an abort. (V2.1, D-064.)
+# never an abort. (V2.1, D-064.) The floor counts session NOTES: the shipped Sessions/_template.md
+# is filtered out (an empty grep -v can't abort — no -e here).
 DMIN="${LAB_DISCOVER_MIN_SESSIONS:-20}"
 [[ "$DMIN" =~ ^[1-9][0-9]*$ ]] || DMIN=20            # empty/garbage ⇒ default (set -u safe)
 DEVERY="${LAB_DISCOVER_EVERY:-20}"
 [[ "$DEVERY" =~ ^[1-9][0-9]*$ ]] || DEVERY=20        # empty/garbage ⇒ default (set -u safe)
-notes="$(ls "$ROOT"/Sessions/*.md 2>/dev/null | wc -l)"; notes="${notes//[^0-9]/}"; notes="${notes:-0}"
+notes="$(ls "$ROOT"/Sessions/*.md 2>/dev/null | grep -v '/_template\.md$' | wc -l)"; notes="${notes//[^0-9]/}"; notes="${notes:-0}"
 if [[ "$_nudged_this_session" -eq 0 && "$notes" -ge "$DMIN" ]]; then
   last_dnudge="$(grep -n '"event":"discover_nudged"' "$TRAIL" 2>/dev/null | tail -1 | cut -d: -f1)"
   last_dnudge="${last_dnudge:-0}"                    # no marker yet ⇒ count from the start

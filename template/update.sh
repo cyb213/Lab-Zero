@@ -72,7 +72,7 @@ VERSION_FILE=".agents/VERSION"
 # capture now, while the file on disk IS the copy that is running: the original
 # arguments (the parse loop below shifts them away) and a checksum of this file. After
 # the loop, a different checksum means the loop just installed a new update.sh — see
-# the re-exec step there. LAB_ZERO_UPDATE_REEXEC and LAB_ZERO_UPDATE_PASS1_PATHS are
+# the re-exec step there. LAB_ZERO_UPDATE_REEXEC and the LAB_ZERO_UPDATE_PASS1_* vars are
 # internal: only that step sets them.
 SELF="$ROOT/$(basename "${BASH_SOURCE[0]}")"
 ORIG_ARGS=("$@")
@@ -208,6 +208,27 @@ fi
 # resolve everything from there.
 had_error=0
 
+# ── pass-2 handover (see the one-run self-update step below) ────────────────────
+# The re-exec'd second pass reuses the FIRST pass's resolved commit instead of asking
+# upstream again: no race with a tag published in between, and no second network call
+# that could fail after pass 1 already rewrote machinery (a partial update). Trusted only
+# when every check holds — the re-exec guard is set, the PID matches (exec keeps it, so a
+# value leaked from a shell can't), the commit is a full hex SHA that exists locally, and
+# the warning count is a plain number (it reaches arithmetic). Otherwise: resolve as
+# usual. The handover vars are internal and are unset right after reading.
+handover=0
+if [[ -n "${LAB_ZERO_UPDATE_REEXEC:-}" && "${LAB_ZERO_UPDATE_PASS1_PID:-}" == "$$" ]] \
+   && [[ "${LAB_ZERO_UPDATE_PASS1_SRC:-}" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] \
+   && git cat-file -e "${LAB_ZERO_UPDATE_PASS1_SRC}^{commit}" 2>/dev/null; then
+  handover=1
+  SRC="$LAB_ZERO_UPDATE_PASS1_SRC"
+  REF="${LAB_ZERO_UPDATE_PASS1_REF:-$SRC}"
+  if [[ "${LAB_ZERO_UPDATE_PASS1_WARN:-}" =~ ^[0-9]+$ ]]; then had_error=$((10#$LAB_ZERO_UPDATE_PASS1_WARN)); fi
+  echo "[update] continuing from the first pass: $REF"
+fi
+unset LAB_ZERO_UPDATE_PASS1_REF LAB_ZERO_UPDATE_PASS1_SRC LAB_ZERO_UPDATE_PASS1_WARN LAB_ZERO_UPDATE_PASS1_PID
+
+if [[ "$handover" -eq 0 ]]; then
 # Resolve the ref to update FROM, validated BEFORE the MACHINERY loop so a typo'd
 # --ref fails fast instead of WARNing on every path behind a confusing half-update:
 #   --ref override → the latest published tag → (no tags) the upstream default branch.
@@ -236,9 +257,11 @@ else
     echo "[update] no version tags upstream — using branch HEAD."
   fi
 fi
-# Everything below reads FETCH_HEAD, which the fetch above just set. $REF is kept for
-# display only from here on.
-SRC=FETCH_HEAD
+# Pin the exact commit the fetch above just landed in FETCH_HEAD. Everything below reads
+# $SRC; $REF is kept for display only from here on. The re-exec hands $SRC to pass 2.
+SRC="$(git rev-parse --verify "FETCH_HEAD^{commit}")"
+fi
+pre_loop_warn="$had_error"
 
 # machinery paths (the ONLY things refreshed), named RELATIVE TO YOUR PROJECT ROOT.
 # Upstream stores them one level down, under template/ — the remap happens in the loop.
@@ -325,14 +348,18 @@ done
 # ── one-run self-update: re-exec the NEW update.sh once ────────────────────────
 # If the loop just replaced this file, the new copy may name MACHINERY paths this old
 # copy doesn't know about. Hand over to it now, once:
-#   • same arguments, so it resolves the same --ref (or the same latest tag);
+#   • same arguments;
 #   • LAB_ZERO_UPDATE_REEXEC=1, so the new copy never re-execs again (no loop);
+#   • LAB_ZERO_UPDATE_PASS1_{REF,SRC,WARN,PID} = this pass's display ref, resolved commit,
+#     pre-loop warning count and PID, so the new copy reuses this exact commit with no
+#     second fetch (see the pass-2 handover above). A copy older than the handover
+#     ignores them and resolves again;
 #   • LAB_ZERO_UPDATE_PASS1_PATHS = this pass's whole MACHINERY list (attempted, not only succeeded), so the new copy's
 #     dirty-machinery warning skips this pass's own unstaged writes (see D8 above);
 #   • --check never gets here (it exits read-only above).
 # What this first pass deliberately leaves to the second: the .gitignore merge, the
 # deps/reindex and the footer. The second pass redoes the whole MACHINERY loop — every
-# path above plus any new one, from the same ref — so its summary and warning count are
+# path above plus any new one, from the same commit — so its summary and warning count are
 # the authoritative ones. This pass's WARN lines stay on screen above the hand-off line,
 # which repeats their count, so nothing from here is hidden. A hard failure in this pass
 # (set -e) exits before this point with its own non-zero status; after `exec`, the
@@ -345,6 +372,8 @@ if [[ -z "${LAB_ZERO_UPDATE_REEXEC:-}" ]]; then
     echo "[update]   (this first pass: $had_error warning(s); the second pass redoes every path)"
     echo
     LAB_ZERO_UPDATE_REEXEC=1 LAB_ZERO_UPDATE_PASS1_PATHS="${MACHINERY[*]}" \
+    LAB_ZERO_UPDATE_PASS1_REF="$REF" LAB_ZERO_UPDATE_PASS1_SRC="$SRC" \
+    LAB_ZERO_UPDATE_PASS1_WARN="$pre_loop_warn" LAB_ZERO_UPDATE_PASS1_PID="$$" \
       exec "${BASH:-bash}" "$SELF" ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"}
   fi
 fi
@@ -380,9 +409,53 @@ else
   had_error=$((had_error+1))
 fi
 
-# refresh deps + reindex (best-effort)
-[[ -x "$ROOT/.venv/bin/pip" ]] && "$ROOT/.venv/bin/pip" install -q --upgrade sqlite-vec fastembed 2>/dev/null || true
-( cd "$ROOT" && bash scripts/recall.sh reindex --force >/dev/null 2>&1 ) || true
+# ── recall: refresh deps + reindex ONLY WHEN NEEDED (best-effort; never fails the update) ──
+# The indexer heals itself on a schema or model-name change (scripts/recall-index.py), so
+# the default is an incremental reindex. A full rebuild (--force) only when one of these
+# holds — the cases the self-heal can't see:
+#   • a previous full rebuild did not finish: --force wipes the index before re-embedding,
+#     so an interrupted run leaves it partial; the marker below survives Ctrl-C / a crash;
+#   • the indexer code changed in this update (or isn't committed yet): `git status
+#     --porcelain` sees staged, unstaged AND untracked changes vs your last commit;
+#   • the pip upgrade changed the installed fastembed version (same model name, possibly
+#     different vectors).
+# Progress: the indexer's own stdout lines are relayed, indented; stderr passes straight
+# through (download bars, errors). A failed reindex is one WARN with the rerun command —
+# it is not counted in the machinery warning total, because the machinery did refresh.
+RECALL_MARKER="$ROOT/.lab/reindex-force-pending"
+fe_ver() { "$ROOT/.venv/bin/python" -c 'import importlib.metadata as m; print(m.version("fastembed"))' 2>/dev/null || echo none; }
+relay() { local l; while IFS= read -r l || [[ -n "$l" ]]; do printf '[update]     %s\n' "$l"; done; }
+if [[ ! -x "$ROOT/.venv/bin/python" ]]; then
+  echo "[update] recall: not set up here (no .venv) — skipping the reindex"
+else
+  fe_before="$(fe_ver)"
+  if [[ -x "$ROOT/.venv/bin/pip" ]]; then
+    "$ROOT/.venv/bin/pip" install -q --upgrade sqlite-vec fastembed 2>/dev/null || true
+  fi
+  fe_after="$(fe_ver)"
+  reasons=""
+  if [[ -e "$RECALL_MARKER" ]]; then
+    reasons="a previous full rebuild did not finish"
+  fi
+  if ! git rev-parse --verify -q HEAD >/dev/null 2>&1 \
+     || [[ -n "$(git status --porcelain -- scripts/recall-index.py scripts/recall_lib.py 2>/dev/null)" ]]; then
+    reasons="${reasons:+$reasons; }indexer code changed in this update"
+  fi
+  if [[ "$fe_before" != "$fe_after" ]]; then
+    reasons="${reasons:+$reasons; }fastembed $fe_before → $fe_after"
+  fi
+  if [[ -z "$reasons" ]]; then
+    echo "[update] recall: updating the index (changed files only)"
+    if bash scripts/recall.sh reindex | relay; then ri_ok=1; else ri_ok=0; fi
+  else
+    echo "[update] recall: full rebuild ($reasons) — this can take many minutes; progress below"
+    { mkdir -p "$ROOT/.lab" && : > "$RECALL_MARKER"; } 2>/dev/null || true
+    if bash scripts/recall.sh reindex --force | relay; then ri_ok=1; rm -f "$RECALL_MARKER"; else ri_ok=0; fi
+  fi
+  if [[ "$ri_ok" -eq 0 ]]; then
+    echo "[update]   WARN: recall reindex failed — your index may be incomplete. Rerun by hand: bash scripts/recall.sh reindex --force" >&2
+  fi
+fi
 
 NEWVER="$(current_version)"
 echo

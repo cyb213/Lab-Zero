@@ -80,7 +80,7 @@ bash scripts/recall.sh reindex     # incremental — only changed files
 ```bash
 git add -A
 git commit -m "session N — <one-line: what shipped + decision id if any>"
-git remote -v >/dev/null 2>&1 && git push || true
+[ -n "$(git remote)" ] && git push || true
 ```
 
 The pre-commit drift hook gates the tracking-file `session N` rule and the parallel-session number-collision check. If it blocks, fix the cause — use `--no-verify` only with a real reason (emergency, tooling, backfill), and say so.
