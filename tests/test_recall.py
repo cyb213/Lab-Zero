@@ -812,6 +812,8 @@ def test_corrections_nudge():
         check("c-nudge fires: [corrections] + /review-corrections",
               "[corrections]" in ctx and "/review-corrections" in ctx, ctx[:200])
         check("c-nudge fires: reports the pending count (1)", "1 pending" in ctx, ctx[:200])
+        check("c-nudge fires: offers /review-corrections as its own session (D-127)",
+              "suggest running `/review-corrections` in its own session" in ctx, ctx[-300:])
         check("c-nudge fires: still carries the recall banner (one envelope)", "recall" in ctx, ctx[:120])
         check("c-nudge fires: NOT update-gated (no update.sh, still fired)",
               not (td / "update.sh").exists() and "[corrections]" in ctx, ctx[:120])
@@ -887,6 +889,8 @@ def test_discover_nudge():
         ctx = _ctx(r.stdout)
         check("d-nudge fires: [discover] + /discover-skills",
               "[discover]" in ctx and "/discover-skills" in ctx, ctx[:200])
+        check("d-nudge fires: offers /discover-skills as its own session (D-127)",
+              "suggest running `/discover-skills` in its own session" in ctx, ctx[-300:])
         check("d-nudge fires: still carries the recall banner (one envelope)", "recall" in ctx, ctx[:120])
         check("d-nudge fires: marker appended",
               '"event":"discover_nudged"' in trail.read_text(), trail.read_text()[-200:])

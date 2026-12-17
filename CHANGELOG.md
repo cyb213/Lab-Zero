@@ -4,6 +4,12 @@ All notable changes to Lab Zero. Newest first. Versions follow [semantic version
 
 This file is what `update.sh --check` reads to show you what's new in a release — so each entry is a short, user-facing summary of what changed, not an internal commit log.
 
+## v1.29.0 — 2026-12-17
+
+**Updating to this release:** one `bash update.sh` run refreshes the session-start recall hook, `/review-corrections` and `/discover-skills` in your Lab and in each project. No hand edits.
+
+- **Session-start reminders no longer read as "do this now".** The `[corrections]` and `[discover]` lines now say: once the user's task is done, suggest running `/review-corrections` (or `/discover-skills`) in its own session. Before, "run `/X`" could be read as an order to do it ahead of your request, since the agent can start both skills itself. Expect the agent to offer the ceremony at the end of a session when one is due, instead of mostly ignoring the reminder. Both skills now say to run when you accept that suggestion, or whenever you ask.
+
 ## v1.28.0 — 2026-12-09
 
 **Updating to this release:** one `bash update.sh` run refreshes the updater itself, `/wrap`, and the session-start recall hook in your Lab and in each project. No hand edits.

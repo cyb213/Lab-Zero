@@ -106,7 +106,8 @@ fi
 # this fires everywhere there's something to triage; (b) additionally gated on pending-count > 0
 # (nothing pending ⇒ silent). Same set -u safety + single-envelope discipline (the nudge goes
 # only into $CTX). OFFLINE: pending-count + the cadence count are both local reads. The agent
-# runs /review-corrections at a natural break — this never auto-acts. (B1, D3.)
+# offers /review-corrections as its own session after the user's request — this never
+# auto-acts. (B1, D3, D-127.)
 CN="${LAB_CORRECTION_REVIEW_EVERY:-8}"
 [[ "$CN" =~ ^[1-9][0-9]*$ ]] || CN=8                # empty/garbage ⇒ default (set -u safe)
 PENDING="$("$VENV_PY" "$HOOK_DIR/../recall_lib.py" --pending-count 2>/dev/null || echo 0)"
@@ -118,7 +119,7 @@ if [[ "$PENDING" -gt 0 ]]; then
   csince="${csince:-0}"
   if [[ "$csince" -ge "$CN" ]]; then
     CTX="$CTX
-[corrections] $PENDING pending correction candidate(s) — run \`/review-corrections\` to triage them into memory."
+[corrections] $PENDING pending correction candidate(s). Once the user's task is done, suggest running \`/review-corrections\` in its own session to triage them into memory."
     printf '{"ts":"%s","event":"corrections_review_nudged"}\n' "$TS" >> "$TRAIL"
     _nudged_this_session=1
   fi
@@ -151,7 +152,7 @@ if [[ "$_nudged_this_session" -eq 0 && "$notes" -ge "$DMIN" ]]; then
   dsince="${dsince:-0}"
   if [[ "$dsince" -ge "$DEVERY" ]]; then
     CTX="$CTX
-[discover] ~$dsince sessions since the last skill-discovery sweep — run \`/discover-skills\` to surface repeated work worth formalizing."
+[discover] ~$dsince sessions since the last skill-discovery sweep. Once the user's task is done, suggest running \`/discover-skills\` in its own session to surface repeated work worth formalizing."
     printf '{"ts":"%s","event":"discover_nudged"}\n' "$TS" >> "$TRAIL"
     _nudged_this_session=1
   fi

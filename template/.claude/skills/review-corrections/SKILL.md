@@ -12,7 +12,7 @@ not the regex. This ceremony reads the pending candidates and, per candidate, **
 worthy ones into memory, **drops** clear noise, and **surfaces** the contested ones for the
 user to rule on. Then it advances a review high-water-mark so nothing is re-reviewed.
 
-Run it when the session-start nudge says corrections are pending, or whenever the user asks.
+Run it when the user accepts the session-start suggestion, or whenever the user asks.
 
 ## 1. Read the pending candidates
 

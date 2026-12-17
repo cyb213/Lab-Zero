@@ -13,7 +13,7 @@ script, and writes ONE read-only `Reviews/` doc proposing candidates — each wi
 recurrence evidence and a verdict. **It is propose-only**: it recommends, it never
 scaffolds a skill or script itself (that goes through `/lab-plan`).
 
-Run it when the session-start nudge says a sweep is due, or whenever the user asks.
+Run it when the user accepts the session-start suggestion, or whenever the user asks.
 
 ## Not to be confused with
 
@@ -174,7 +174,7 @@ runtime free of any build/release machinery.
 
 ## When to invoke
 
-Good triggers: the session-start nudge says a sweep is due; the user says "discover
+Good triggers: the user accepts the session-start suggestion; the user says "discover
 skills" / "what should we formalize?"; a stretch of sessions has gone by since the last
 sweep. Bad triggers: a brand-new workspace with little history (the nudge's history-floor
 gate already suppresses this); mid-session of unrelated work (a sweep is its own session).
